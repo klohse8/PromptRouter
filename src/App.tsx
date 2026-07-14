@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { PromptConsole } from './components/PromptConsole';
 import { MetricsDashboard } from './components/MetricsDashboard';
+import { CompetitiveQuadrant } from './components/CompetitiveQuadrant';
 import { SimulatedTerminal } from './components/SimulatedTerminal';
 import type { TerminalLog } from './components/SimulatedTerminal';
 import { analyzePrompt } from './utils/routerEngine';
@@ -11,6 +12,7 @@ export default function App() {
   const [analysis, setAnalysis] = useState<ParseResult | null>(null);
   const [isDebouncing, setIsDebouncing] = useState(false);
   const debounceTimerRef = useRef<any>(null);
+  const [rightView, setRightView] = useState<'metrics' | 'quadrant'>('metrics');
 
   // Simulation execution state
   const [isRunning, setIsRunning] = useState(false);
@@ -234,26 +236,45 @@ export default function App() {
 
         {/* Right Column: Dashboards & Meters */}
         <div>
-          <MetricsDashboard
-            metrics={
-              analysis?.metrics || {
-                originalTokens: 0,
-                cleanedTokens: 0,
-                tokenSavingsPercent: 0,
-                estimatedCostRaw: 0,
-                estimatedCostCleaned: 0,
-                costSavingsPercent: 0,
-                estimatedLatencyRaw: 2200,
-                estimatedLatencyCleaned: 2200,
-                estimatedPowerRaw: 0.4,
-                estimatedPowerCleaned: 0.4,
-                co2Raw: 180,
-                co2Cleaned: 180
+          <div className="view-tabs">
+            <button
+              className={`view-tab ${rightView === 'metrics' ? 'active' : ''}`}
+              onClick={() => setRightView('metrics')}
+            >
+              📊 Metrics
+            </button>
+            <button
+              className={`view-tab ${rightView === 'quadrant' ? 'active' : ''}`}
+              onClick={() => setRightView('quadrant')}
+            >
+              🗺️ Industry Map
+            </button>
+          </div>
+
+          {rightView === 'metrics' ? (
+            <MetricsDashboard
+              metrics={
+                analysis?.metrics || {
+                  originalTokens: 0,
+                  cleanedTokens: 0,
+                  tokenSavingsPercent: 0,
+                  estimatedCostRaw: 0,
+                  estimatedCostCleaned: 0,
+                  costSavingsPercent: 0,
+                  estimatedLatencyRaw: 2200,
+                  estimatedLatencyCleaned: 2200,
+                  estimatedPowerRaw: 0.4,
+                  estimatedPowerCleaned: 0.4,
+                  co2Raw: 180,
+                  co2Cleaned: 180
+                }
               }
-            }
-            routingTarget={analysis?.suggestedRoute || 'ECO_MODEL'}
-            cumulativeSavings={cumulativeSavings}
-          />
+              routingTarget={analysis?.suggestedRoute || 'ECO_MODEL'}
+              cumulativeSavings={cumulativeSavings}
+            />
+          ) : (
+            <CompetitiveQuadrant />
+          )}
         </div>
       </div>
     </div>

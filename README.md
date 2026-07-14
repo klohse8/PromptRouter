@@ -1,32 +1,36 @@
-# React + TypeScript + Vite
+# ⚡ PromptRouter
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+**Pre-inference prompt optimization gateway** — saves tokens, cost, and carbon before your prompt ever hits an LLM.
 
-Currently, two official plugins are available:
+PromptRouter analyzes your prompt in real-time, strips conversational fluff, routes to the cheapest viable model (local CPU → eco model → pro model), and shows you exactly how much you're saving.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🚀 Quick Demo
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+git clone https://github.com/YOUR_USERNAME/prompt-router.git
+cd prompt-router
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open **http://localhost:5173** and start typing prompts.
+
+## ✨ Features
+
+- **Real-time prompt analysis** — token count, fluff detection, intent classification as you type
+- **Smart routing** — auto-routes to local CPU (math/text utils), eco model (simple queries), or pro model (complex reasoning)
+- **Optimization metrics** — live dashboard showing token savings, cost reduction, power/CO₂ estimates
+- **Simulated terminal** — watch the routing pipeline execute step-by-step
+- **AI Industry Quadrant** — interactive competitive landscape map showing where PromptRouter fits in the AI ecosystem (click 🗺️ Industry Map tab)
+
+## 🗺️ Competitive Positioning
+
+PromptRouter sits in the **Lean Optimizers** quadrant — a Blue Ocean space focused on cost-efficient, local-first prompt optimization. Toggle the Industry Map view to explore the full landscape.
+
+## Tech Stack
+
+React · TypeScript · Vite
+
+## License
+
+MIT
