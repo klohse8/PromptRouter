@@ -13,7 +13,34 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** and start typing prompts.
+Open **http://localhost:5173** in your desktop browser, or connect via your mobile phone (see below).
+
+## 🔑 API Configuration (Optional)
+
+To connect PromptRouter to real LLM providers instead of running in Simulated Demo mode, you can configure your OpenRouter API key:
+
+### Option 1: Environment Variables
+1. Create a new file named `.env` in the `prompt-router/` root directory.
+2. Define the variable with your key:
+   ```env
+   VITE_OPENROUTER_API_KEY=your_openrouter_api_key_here
+   ```
+3. Restart the Vite development server.
+
+### Option 2: Live UI Header Input
+Alternatively, you can paste your OpenRouter API key directly into the **OpenRouter API Key** password input field in the top header. Your key is stored securely in your browser's local storage (`localStorage`).
+
+## 📱 Mobile & Local Network Testing
+
+
+PromptRouter is configured to listen on all local network interfaces. To connect a mobile phone or tablet:
+
+1. With the development server running, check the terminal output for the **Network** access URL.
+2. If you need to manually find your local network IP:
+   - **Windows:** Run `ipconfig` in CMD/PowerShell and look for `IPv4 Address` under your active network adapter.
+   - **macOS/Linux:** Run `ifconfig` or `ip a` in Terminal and look for `inet`.
+3. Check that your mobile device is connected to the **same Wi-Fi network** as your host computer.
+4. Open your mobile browser and enter: `http://<YOUR_LOCAL_IP>:5173`
 
 ## ✨ Features
 

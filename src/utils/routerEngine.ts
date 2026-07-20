@@ -99,7 +99,6 @@ export function testMathIntent(text: string): { isMath: boolean; expression: str
 
     // Allowed characters for safe local evaluation: digits, simple operators, parentheses, decimal point
     // Also common functions: sqrt, sin, cos, tan, log, pow, abs, pi, e
-    const safeMathRegex = /^[\d\s+\-*/().,]|(sqrt|sin|cos|tan|log|pow|abs|pi|e)+$/i;
 
     // Test if it matches a typical math expression and does not contain general words
     // Reject long strings of text containing words that aren't math functions
@@ -288,8 +287,6 @@ export function analyzePrompt(
     // Estimations per model type
     // Input/Output Token pricing estimates:
     // PRO: $15.00 / M tokens (input), ECO: $0.15 / M tokens (input), LOCAL: $0
-    let rawCostPerToken = 0;
-    let routedCostPerToken = 0;
 
     let rawLatency = 2200; // Pro latency base
     let routedLatency = 2200;
@@ -298,22 +295,18 @@ export function analyzePrompt(
     let routedPower = 0.4;
 
     // Raw Prompt is always priced at "Pro Model" as baseline standard if sent unchecked
-    rawCostPerToken = 15 / 1000000;
 
     switch (suggestedRoute) {
         case 'LOCAL_CALCULATOR':
         case 'LOCAL_TEXT':
-            routedCostPerToken = 0;
             routedLatency = 1; // 1ms local CPU
             routedPower = 0.0001; // Watt-hours (local CPU 10 Watts for a fraction of a millisecond)
             break;
         case 'ECO_MODEL':
-            routedCostPerToken = 0.15 / 1000000;
             routedLatency = 800; // 800ms Eco LLM
             routedPower = 0.04;
             break;
         case 'PRO_MODEL':
-            routedCostPerToken = 15 / 1000000;
             routedLatency = 2200; // Pro LLM
             routedPower = 0.4;
             break;

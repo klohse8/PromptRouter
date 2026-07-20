@@ -1,0 +1,7 @@
+
+> prompt-router@0.0.0 build
+> tsc -b && vite build
+
+src/utils/routerEngine.ts(102,11): error TS6133: 'safeMathRegex' is declared but its value is never read.
+src/utils/routerEngine.ts(291,9): error TS6133: 'rawCostPerToken' is declared but its value is never read.
+src/utils/routerEngine.ts(292,9): error TS6133: 'routedCostPerToken' is declared but its value is never read.
