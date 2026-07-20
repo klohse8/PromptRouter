@@ -1,58 +1,39 @@
 # ⚡ PromptRouter
 
-**Pre-inference prompt optimization gateway** — saves tokens, cost, and carbon before your prompt ever hits an LLM.
+**Pre-inference prompt optimization** — clean your prompts, save tokens, and get model recommendations before spending on a frontier LLM.
 
-PromptRouter analyzes your prompt in real-time, strips conversational fluff, routes to the cheapest viable model (local CPU → eco model → pro model), and shows you exactly how much you're saving.
+## What It Does
 
-## 🚀 Quick Demo
+Paste or type any prompt into PromptRouter. In real-time, it will:
 
+1. **Strip filler** — removes greetings, politeness fluff, hedge phrases, and conversational noise that waste tokens
+2. **Count tokens saved** — shows exactly how many tokens (and what percentage) you're saving
+3. **Recommend a model** — routes to Local (math/text utils), Eco (simple queries), or Pro (complex reasoning)
+4. **Compare costs** — shows estimated cost across model tiers so you make an informed choice
+5. **Give you the optimized prompt** — one-click copy, ready to paste into your LLM of choice
+
+## 🚀 Try It
+
+**Live:** [https://kylocdeeznhtsa.github.io/PromptRouter/](https://kylocdeeznhtsa.github.io/PromptRouter/)
+
+**Local:**
 ```bash
-git clone https://github.com/YOUR_USERNAME/prompt-router.git
-cd prompt-router
+git clone https://github.com/kylocdeeznhtsa/PromptRouter.git
+cd PromptRouter
 npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** in your desktop browser, or connect via your mobile phone (see below).
+Open **http://localhost:5173** in your browser.
 
-## 🔑 API Configuration (Optional)
+## How It Works
 
-To connect PromptRouter to real LLM providers instead of running in Simulated Demo mode, you can configure your OpenRouter API key:
+PromptRouter runs entirely in your browser — no backend, no API keys, no data sent anywhere.
 
-### Option 1: Environment Variables
-1. Create a new file named `.env` in the `prompt-router/` root directory.
-2. Define the variable with your key:
-   ```env
-   VITE_OPENROUTER_API_KEY=your_openrouter_api_key_here
-   ```
-3. Restart the Vite development server.
-
-### Option 2: Live UI Header Input
-Alternatively, you can paste your OpenRouter API key directly into the **OpenRouter API Key** password input field in the top header. Your key is stored securely in your browser's local storage (`localStorage`).
-
-## 📱 Mobile & Local Network Testing
-
-
-PromptRouter is configured to listen on all local network interfaces. To connect a mobile phone or tablet:
-
-1. With the development server running, check the terminal output for the **Network** access URL.
-2. If you need to manually find your local network IP:
-   - **Windows:** Run `ipconfig` in CMD/PowerShell and look for `IPv4 Address` under your active network adapter.
-   - **macOS/Linux:** Run `ifconfig` or `ip a` in Terminal and look for `inet`.
-3. Check that your mobile device is connected to the **same Wi-Fi network** as your host computer.
-4. Open your mobile browser and enter: `http://<YOUR_LOCAL_IP>:5173`
-
-## ✨ Features
-
-- **Real-time prompt analysis** — token count, fluff detection, intent classification as you type
-- **Smart routing** — auto-routes to local CPU (math/text utils), eco model (simple queries), or pro model (complex reasoning)
-- **Optimization metrics** — live dashboard showing token savings, cost reduction, power/CO₂ estimates
-- **Simulated terminal** — watch the routing pipeline execute step-by-step
-- **AI Industry Quadrant** — interactive competitive landscape map showing where PromptRouter fits in the AI ecosystem (click 🗺️ Industry Map tab)
-
-## 🗺️ Competitive Positioning
-
-PromptRouter sits in the **Lean Optimizers** quadrant — a Blue Ocean space focused on cost-efficient, local-first prompt optimization. Toggle the Industry Map view to explore the full landscape.
+- **Fluff detection** uses regex patterns to identify conversational filler (greetings, "please", "I was wondering if...", etc.)
+- **Token estimation** uses a hybrid heuristic that adjusts for code vs prose content
+- **Model routing** uses keyword matching and prompt complexity analysis to recommend the cheapest viable model
+- **Cost comparison** uses current public pricing for popular models (Gemini Flash, Claude 3.5 Sonnet)
 
 ## Tech Stack
 
