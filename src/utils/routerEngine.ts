@@ -17,6 +17,17 @@ export interface CostTier {
     recommended: boolean;
 }
 
+export interface EnvironmentalImpact {
+    rawPowerWh: number;      // Wh if sent to Pro model unoptimized
+    routedPowerWh: number;   // Wh for the recommended route
+    powerSavedWh: number;
+    rawCo2Mg: number;        // mg CO2 for Pro model baseline
+    routedCo2Mg: number;     // mg CO2 for recommended route
+    co2SavedMg: number;
+    co2SavedPercent: number;
+    equivalentMeters: number; // meters of driving saved (CO2 equivalent)
+}
+
 export interface AnalysisResult {
     rawPrompt: string;
     cleanedPrompt: string;
@@ -30,6 +41,7 @@ export interface AnalysisResult {
     tokenSavingsPercent: number;
     costComparison: CostTier[];
     routingReason: string;
+    environmental: EnvironmentalImpact;
 }
 
 export interface TextUtilityResult {
@@ -256,6 +268,11 @@ export function getCostComparison(inputTokens: number, recommended: RoutingTarge
  * routing recommendation, and cost comparison.
  */
 export function analyzePrompt(rawPrompt: string): AnalysisResult {
+    const emptyEnv: EnvironmentalImpact = {
+        rawPowerWh: 0, routedPowerWh: 0, powerSavedWh: 0,
+        rawCo2Mg: 0, routedCo2Mg: 0, co2SavedMg: 0, co2SavedPercent: 0,
+        equivalentMeters: 0,
+    };
     const empty: AnalysisResult = {
         rawPrompt: '',
         cleanedPrompt: '',
@@ -269,6 +286,7 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
         tokenSavingsPercent: 0,
         costComparison: [],
         routingReason: '',
+        environmental: emptyEnv,
     };
 
     if (!rawPrompt.trim()) return empty;
@@ -294,6 +312,7 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
             tokenSavingsPercent: 100,
             costComparison: getCostComparison(originalTokens, 'LOCAL_CALCULATOR'),
             routingReason: 'Simple arithmetic — solved instantly in your browser, no LLM needed.',
+            environmental: computeEnvironmental('LOCAL_CALCULATOR'),
         };
     }
 
@@ -314,6 +333,7 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
             tokenSavingsPercent: 100,
             costComparison: getCostComparison(originalTokens, 'LOCAL_TEXT'),
             routingReason: 'Text utility — handled locally in your browser, no LLM needed.',
+            environmental: computeEnvironmental('LOCAL_TEXT'),
         };
     }
 
@@ -358,5 +378,50 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
         tokenSavingsPercent,
         costComparison: getCostComparison(cleanedTokens, suggestedRoute),
         routingReason,
+        environmental: computeEnvironmental(suggestedRoute),
+    };
+}
+
+// ── Environmental Impact ───────────────────────
+
+/**
+ * Computes environmental impact estimates.
+ * Baseline: Pro model query (~0.4 Wh per inference).
+ * CO2 factor: 450g CO2 per kWh (global grid average).
+ * Car driving: ~150g CO2 per km (~0.15 mg per mm → ~150 mg per meter).
+ */
+function computeEnvironmental(route: RoutingTarget): EnvironmentalImpact {
+    // Power consumption per inference (Wh)
+    const POWER: Record<RoutingTarget, number> = {
+        LOCAL_CALCULATOR: 0.0001,
+        LOCAL_TEXT: 0.0001,
+        ECO_MODEL: 0.04,
+        PRO_MODEL: 0.4,
+    };
+
+    const CO2_PER_WH = 0.45; // mg CO2 per Wh (= 450g per kWh)
+    const CO2_PER_METER_DRIVING = 0.15; // mg CO2 per meter of car driving
+
+    const rawPowerWh = POWER.PRO_MODEL; // baseline: unoptimized = Pro
+    const routedPowerWh = POWER[route];
+    const powerSavedWh = rawPowerWh - routedPowerWh;
+
+    const rawCo2Mg = rawPowerWh * CO2_PER_WH * 1000;
+    const routedCo2Mg = routedPowerWh * CO2_PER_WH * 1000;
+    const co2SavedMg = rawCo2Mg - routedCo2Mg;
+    const co2SavedPercent = rawCo2Mg > 0 ? Math.round((co2SavedMg / rawCo2Mg) * 100) : 0;
+
+    // How many meters of driving does the saved CO2 equate to?
+    const equivalentMeters = co2SavedMg > 0 ? Math.round(co2SavedMg / CO2_PER_METER_DRIVING * 10) / 10 : 0;
+
+    return {
+        rawPowerWh,
+        routedPowerWh,
+        powerSavedWh,
+        rawCo2Mg,
+        routedCo2Mg,
+        co2SavedMg,
+        co2SavedPercent,
+        equivalentMeters,
     };
 }

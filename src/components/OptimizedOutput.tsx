@@ -146,6 +146,45 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
                     </tbody>
                 </table>
             </div>
+
+            {/* Environmental Impact */}
+            {analysis.environmental.co2SavedMg > 0 && (
+                <div className="environmental-section">
+                    <div className="section-header">
+                        <span className="section-title">🌱 ENVIRONMENTAL IMPACT</span>
+                    </div>
+                    <div className="env-card">
+                        <div className="env-metrics">
+                            <div className="env-metric">
+                                <span className="env-value">{analysis.environmental.co2SavedPercent}%</span>
+                                <span className="env-label">CO₂ reduced</span>
+                            </div>
+                            <div className="env-metric">
+                                <span className="env-value">{analysis.environmental.powerSavedWh.toFixed(3)}</span>
+                                <span className="env-label">Wh saved</span>
+                            </div>
+                            <div className="env-metric">
+                                <span className="env-value">{analysis.environmental.co2SavedMg.toFixed(1)}</span>
+                                <span className="env-label">mg CO₂ saved</span>
+                            </div>
+                        </div>
+                        <div className="env-bar-container">
+                            <div
+                                className="env-bar"
+                                style={{ width: `${Math.min(analysis.environmental.co2SavedPercent, 100)}%` }}
+                            />
+                        </div>
+                        <div className="env-detail">
+                            <span>{analysis.environmental.rawCo2Mg.toFixed(1)} → {analysis.environmental.routedCo2Mg.toFixed(1)} mg CO₂</span>
+                            {analysis.environmental.equivalentMeters > 0 && (
+                                <span className="env-equiv">
+                                    ≈ {analysis.environmental.equivalentMeters}m of driving saved
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
