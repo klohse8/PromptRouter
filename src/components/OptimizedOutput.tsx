@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { AnalysisResult } from '../utils/routerEngine';
+import type { SecurityScanResult } from '../utils/securityScanner';
+import { SecurityPanel } from './SecurityPanel';
 
 interface OptimizedOutputProps {
     analysis: AnalysisResult | null;
+    security: SecurityScanResult | null;
     hasInput: boolean;
 }
 
-export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
+export function OptimizedOutput({ analysis, security, hasInput }: OptimizedOutputProps) {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = async () => {
@@ -16,7 +19,6 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            // Fallback for older browsers
             const textarea = document.createElement('textarea');
             textarea.value = analysis.cleanedPrompt;
             document.body.appendChild(textarea);
@@ -32,7 +34,7 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
         return (
             <div className="glass-panel output-panel">
                 <div className="empty-state">
-                    <div className="empty-icon">⚡</div>
+                    <div className="empty-icon" aria-hidden="true">⚡</div>
                     <h3>Optimize Your Prompts</h3>
                     <p>Type or paste a prompt on the left to see real-time optimization, token savings, and a model recommendation.</p>
                 </div>
@@ -64,7 +66,7 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
     return (
         <div className="glass-panel output-panel">
             {/* Token Savings Hero */}
-            <div className="savings-hero">
+            <div className="savings-hero" aria-live="polite">
                 <div className="savings-number">
                     <span className="savings-value">{tokensSaved}</span>
                     <span className="savings-unit">tokens saved</span>
@@ -73,6 +75,11 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
                     <div
                         className={`savings-bar ${routeClass}`}
                         style={{ width: `${Math.min(tokenSavingsPercent, 100)}%` }}
+                        role="progressbar"
+                        aria-valuenow={tokenSavingsPercent}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Token savings: ${tokenSavingsPercent}%`}
                     />
                 </div>
                 <div className="savings-detail">
@@ -85,7 +92,11 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
             <div className="optimized-section">
                 <div className="section-header">
                     <span className="section-title">OPTIMIZED PROMPT</span>
-                    <button className={`btn-copy ${copied ? 'copied' : ''}`} onClick={handleCopy}>
+                    <button
+                        className={`btn-copy ${copied ? 'copied' : ''}`}
+                        onClick={handleCopy}
+                        aria-label={copied ? 'Copied to clipboard' : 'Copy optimized prompt'}
+                    >
                         {copied ? '✓ Copied' : 'Copy'}
                     </button>
                 </div>
@@ -99,6 +110,9 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
                     )}
                 </div>
             </div>
+
+            {/* Security Scan */}
+            {security && <SecurityPanel scan={security} />}
 
             {/* Model Recommendation */}
             <div className="recommendation-section">
@@ -120,6 +134,7 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
                     <span className="section-title">COST COMPARISON</span>
                 </div>
                 <table className="cost-table">
+                    <caption className="sr-only">Estimated cost per model tier</caption>
                     <thead>
                         <tr>
                             <th>Tier</th>
@@ -131,7 +146,7 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
                         {costComparison.map((tier) => (
                             <tr key={tier.tier} className={tier.recommended ? `recommended ${routeClass}` : ''}>
                                 <td>
-                                    <span className={`tier-dot ${tier.label.toLowerCase()}`} />
+                                    <span className={`tier-dot ${tier.label.toLowerCase()}`} aria-hidden="true" />
                                     {tier.label}
                                 </td>
                                 <td className="model-name">{tier.model}</td>
@@ -151,10 +166,10 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
             {analysis.environmental.co2SavedMg > 0 && (
                 <div className="environmental-section">
                     <div className="section-header">
-                        <span className="section-title">🌱 ENVIRONMENTAL IMPACT</span>
+                        <span className="section-title"><span aria-hidden="true">🌱</span> ENVIRONMENTAL IMPACT</span>
                     </div>
                     <div className="env-card">
-                        <div className="env-metrics">
+                        <div className="env-metrics" aria-live="polite">
                             <div className="env-metric">
                                 <span className="env-value">{analysis.environmental.co2SavedPercent}%</span>
                                 <span className="env-label">CO₂ reduced</span>
@@ -172,6 +187,11 @@ export function OptimizedOutput({ analysis, hasInput }: OptimizedOutputProps) {
                             <div
                                 className="env-bar"
                                 style={{ width: `${Math.min(analysis.environmental.co2SavedPercent, 100)}%` }}
+                                role="progressbar"
+                                aria-valuenow={analysis.environmental.co2SavedPercent}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label={`CO2 reduction: ${analysis.environmental.co2SavedPercent}%`}
                             />
                         </div>
                         <div className="env-detail">

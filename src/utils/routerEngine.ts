@@ -154,35 +154,126 @@ export function testMathIntent(text: string): { isMath: boolean; expression: str
 }
 
 /**
- * Safely evaluates a math expression locally in the browser.
+ * Safely evaluates a math expression using a recursive descent parser.
+ * No eval(), no new Function() — pure parsing only.
  */
 export function evaluateMathLocal(expr: string): string | null {
     try {
-        let sanitized = expr
-            .replace(/sqrt/g, 'Math.sqrt')
-            .replace(/sin/g, 'Math.sin')
-            .replace(/cos/g, 'Math.cos')
-            .replace(/tan/g, 'Math.tan')
-            .replace(/log/g, 'Math.log')
-            .replace(/pow/g, 'Math.pow')
-            .replace(/abs/g, 'Math.abs')
-            .replace(/\bpi\b/g, 'Math.PI')
-            .replace(/\be\b/g, 'Math.E');
-
-        // Validate: only allow digits, operators, parentheses, dots, and Math.*
-        const safeChars = sanitized.replace(/Math\.[a-zA-Z]+/g, '');
-        if (!/^[0-9+\-*/().%\s]+$/.test(safeChars)) {
-            return null;
-        }
-
-        const result = new Function(`"use strict"; return (${sanitized})`)();
-        if (typeof result === 'number' && isFinite(result)) {
+        const result = parseMathExpr(expr.trim());
+        if (result !== null && isFinite(result)) {
             return String(Math.round(result * 1e10) / 1e10);
         }
         return null;
     } catch {
         return null;
     }
+}
+
+// ── Safe Math Parser ───────────────────────────
+// Recursive descent: expr → term → factor → atom
+
+function parseMathExpr(input: string): number | null {
+    let pos = 0;
+
+    function peek(): string { return input[pos] || ''; }
+    function advance(): string { return input[pos++] || ''; }
+    function skipWs(): void { while (pos < input.length && input[pos] === ' ') pos++; }
+
+    function parseExpr(): number {
+        let left = parseTerm();
+        skipWs();
+        while (peek() === '+' || peek() === '-') {
+            const op = advance();
+            left = op === '+' ? left + parseTerm() : left - parseTerm();
+            skipWs();
+        }
+        return left;
+    }
+
+    function parseTerm(): number {
+        let left = parseFactor();
+        skipWs();
+        while (peek() === '*' || peek() === '/' || peek() === '%') {
+            const op = advance();
+            const right = parseFactor();
+            if (op === '*') left *= right;
+            else if (op === '/') left /= right;
+            else left %= right;
+            skipWs();
+        }
+        return left;
+    }
+
+    function parseFactor(): number {
+        skipWs();
+        // Unary minus
+        if (peek() === '-') { advance(); return -parseFactor(); }
+        if (peek() === '+') { advance(); return parseFactor(); }
+        return parseAtom();
+    }
+
+    function parseAtom(): number {
+        skipWs();
+
+        // Parenthesized expression
+        if (peek() === '(') {
+            advance();
+            const val = parseExpr();
+            skipWs();
+            if (peek() === ')') advance();
+            return val;
+        }
+
+        // Named function or constant
+        const fnMatch = input.slice(pos).match(/^([a-z]+)/i);
+        if (fnMatch) {
+            const name = fnMatch[1].toLowerCase();
+            pos += name.length;
+            skipWs();
+
+            // Constants
+            if (name === 'pi') return Math.PI;
+            if (name === 'e' && peek() !== '(') return Math.E;
+
+            // Functions requiring parenthesized argument
+            if (peek() === '(') {
+                advance();
+                const arg = parseExpr();
+                skipWs();
+                if (peek() === ')') advance();
+
+                const fns: Record<string, (n: number) => number> = {
+                    sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos,
+                    tan: Math.tan, log: Math.log, abs: Math.abs,
+                };
+                if (name === 'pow') {
+                    skipWs();
+                    if (peek() === ',') { advance(); }
+                    const arg2 = parseExpr();
+                    skipWs();
+                    if (peek() === ')') advance();
+                    return Math.pow(arg, arg2);
+                }
+                if (fns[name]) return fns[name](arg);
+            }
+            return NaN;
+        }
+
+        // Number literal
+        let numStr = '';
+        while (pos < input.length && (/[0-9.]/.test(peek()))) {
+            numStr += advance();
+        }
+        if (numStr) return parseFloat(numStr);
+
+        return NaN;
+    }
+
+    const result = parseExpr();
+    skipWs();
+    // Ensure we consumed the entire input
+    if (pos < input.length) return null;
+    return result;
 }
 
 /**
