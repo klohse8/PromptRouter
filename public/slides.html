@@ -679,14 +679,14 @@
       <main class="stage" id="stage">
 
         <!-- SLIDE 1: TITLE -->
-        <section class="slide active" data-title="Pre-Enter Compute for LLMs" data-time="~0:45" data-notes="<ul><li><strong>Hook:</strong> Every time someone uses an LLM, they spend 15–90 seconds typing or pasting a prompt while the system sits completely idle until they press Enter.</li><li><strong>Thesis:</strong> PromptRouter explores a practical systems-engineering idea: shift triage, safety checks, and lightweight compute <em>left</em>—into that pre-Enter window—locally in under 1 millisecond.</li><li><strong>Why this topic:</strong> Even though this is software/AI rather than physical robotics, it reflects how I approach engineering problems: eliminate reactive waste, catch failure modes before actuation, and escalate only what truly needs heavyweight resources.</li></ul>">
+        <section class="slide active" data-title="Pre-Enter Compute for LLMs" data-time="~0:45" data-notes="<ul><li><strong>Hook:</strong> Every time someone uses ChatGPT, Claude, or Gemini, they spend 15–90 seconds typing or pasting a prompt while the system sits completely idle until they press Enter.</li><li><strong>Thesis:</strong> PromptRouter exploits that pre-Enter window locally in the browser—in under 1 millisecond—to cut wasted tokens, solve simple tasks at $0, catch secret leaks, and route each prompt to the right model tier.</li><li><strong>Roadmap:</strong> Why pre-Enter compute matters, how the 3-tier router works, a live demo of the MVP, honest engineering tradeoffs, and where this leads next.</li></ul>">
           <div>
-            <div class="slide-kicker"><span>⚡ TECHNICAL PRESENTATION</span><span>·</span><span>MYTRA SUSTAINMENT ENGINEER INTERVIEW</span></div>
+            <div class="slide-kicker"><span>⚡ PROMPTROUTER</span><span>·</span><span>PRE-ENTER COMPUTE FOR LLMS</span></div>
             <h1 class="slide-title" style="font-size:clamp(2.4rem,4.4vw,3.7rem);margin-top:8px;">
               Pre-Enter Compute for <span class="grad-text">LLMs</span>
             </h1>
             <p class="slide-subtitle" style="margin-top:14px;">
-              Exploiting the idle typing window before you press <strong>Enter</strong> to compress tokens, resolve deterministic work at the edge, catch safety/security leaks, and route prompts to the right model tier.
+              Exploiting the idle typing window before you press <strong>Enter</strong> to compress tokens, solve deterministic work locally, catch secret leaks, and route prompts to the right model tier.
             </p>
           </div>
 
@@ -697,16 +697,16 @@
                 <span class="badge cyan">⚡ &lt;1 ms client-side compute per pass</span>
               </div>
               <div class="timeline-track">
-                <div class="seg seg-pre" style="flex:4;">⚡ Pre-Enter: Clean · Local Resolve · Safety Scan · Route</div>
+                <div class="seg seg-pre" style="flex:4;">⚡ Pre-Enter: Clean · Local Resolve · Security Scan · Route</div>
                 <div class="seg seg-enter">ENTER ↵</div>
                 <div class="seg seg-fast" style="flex:1.6;">Lean Routed Inference</div>
               </div>
             </div>
 
             <div class="grid-4" style="margin-top:4px;">
-              <div class="card"><span class="stat-label">Architecture</span><strong class="mono" style="color:var(--cyan);">100% Edge / Browser</strong></div>
+              <div class="card"><span class="stat-label">Architecture</span><strong class="mono" style="color:var(--cyan);">100% Client-Side</strong></div>
               <div class="card"><span class="stat-label">Execution Cost</span><strong class="mono" style="color:var(--green);">$0 / &lt;1 ms</strong></div>
-              <div class="card"><span class="stat-label">Escalation Tiers</span><strong class="mono" style="color:var(--purple);">Local · Eco · Pro</strong></div>
+              <div class="card"><span class="stat-label">Routing Tiers</span><strong class="mono" style="color:var(--purple);">Local · Eco · Pro</strong></div>
               <div class="card"><span class="stat-label">Live MVP</span><strong class="mono" style="font-size:0.8rem;"><a href="https://klohse8.github.io/PromptRouter/" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:none;">klohse8.github.io/PromptRouter</a></strong></div>
             </div>
           </div>
@@ -764,59 +764,59 @@
           </div>
         </section>
 
-        <!-- SLIDE 3: SYSTEMS INTUITION -->
-        <section class="slide" data-title="Systems Principle: Edge Triage &amp; Escalation" data-time="~1:00" data-notes="<ul><li>This isn't just an AI trick—it's the exact same systems-engineering principle behind <strong>edge-first operations and tiered sustainment triage</strong>.</li><li>In any high-uptime production system, you don't escalate a simple, deterministic fault straight to your most expensive resource. You resolve deterministic work locally at the edge, handle routine cases with lightweight tooling, and escalate genuinely complex issues—with clean, noise-free input.</li><li>PromptRouter applies that exact 3-tier escalation hierarchy to LLM interaction: Local (&lt;1ms) → Eco (~200ms) → Pro (~1–3s).</li></ul>">
+        <!-- SLIDE 3: WHY TIERED ROUTING MATTERS -->
+        <section class="slide" data-title="Why Tiered Routing Matters" data-time="~1:00" data-notes="<ul><li>Not every prompt needs a trillion-parameter frontier model. Treating every user query identically is like using a freight truck to deliver a single letter.</li><li>PromptRouter classifies every prompt as you type into three capability tiers: Local (&lt;1ms, $0) for deterministic tasks, Eco (~20× cheaper, 90% less energy) for straightforward Q&amp;A, and Pro only for genuine multi-step reasoning or complex code.</li><li>Even when a prompt genuinely needs a Pro model, it still arrives cleaned of wasted tokens and screened for secret leaks.</li></ul>">
           <div>
-            <div class="slide-kicker">02 · SYSTEMS &amp; SUSTAINMENT INTUITION</div>
-            <h2 class="slide-title">Shift Intelligence Left: <span class="grad-text">Edge Triage</span> Before Escalation</h2>
-            <p class="slide-subtitle">The same tiered discipline that keeps distributed fleets reliable—resolve locally first, route routine work cleanly, escalate only true complexity.</p>
+            <div class="slide-kicker">02 · WHY PROMPT ROUTING MATTERS</div>
+            <h2 class="slide-title">Match Every Prompt to the <span class="grad-text">Right Compute Tier</span></h2>
+            <p class="slide-subtitle">Don't send every query to a frontier model by default—solve deterministic tasks locally, route routine queries to Eco, and reserve Pro for true complexity.</p>
           </div>
 
           <div class="slide-body">
             <div class="grid-3">
               <div class="card accent-green">
-                <span class="badge green">TIER 0 · EDGE RESOLUTION</span>
-                <h3>⚡ Local Browser Compute</h3>
+                <span class="badge green">TIER 0 · LOCAL BROWSER</span>
+                <h3>⚡ Instant Local Compute</h3>
                 <div class="stat-big" style="color:var(--green);">$0 · &lt;1 ms</div>
                 <ul>
                   <li>Deterministic arithmetic &amp; formulas</li>
                   <li>Text utilities (counts, case, Base64)</li>
-                  <li>Noise/fluff stripping before transmission</li>
-                  <li>Pre-flight safety &amp; secret-leak lockout</li>
+                  <li>Noise/fluff stripping before sending</li>
+                  <li>Pre-flight secret &amp; PII leak detection</li>
                 </ul>
-                <p style="margin-top:auto;font-size:0.84rem;color:var(--green);"><em>Ops parallel: On-site resolution + pre-actuation safety check</em></p>
+                <p style="margin-top:auto;font-size:0.84rem;color:var(--green);"><em>Zero tokens · Zero network round-trip</em></p>
               </div>
 
               <div class="card accent-cyan">
-                <span class="badge cyan">TIER 1 · STANDARD ROUTE</span>
-                <h3>🌿 Fast / Eco LLM</h3>
+                <span class="badge cyan">TIER 1 · ECO MODEL</span>
+                <h3>🌿 Fast / Small LLM</h3>
                 <div class="stat-big" style="color:var(--cyan);">$0.15 / 1M</div>
                 <ul>
-                  <li>Straightforward Q&amp;A &amp; definitions</li>
+                  <li>Straightforward Q&amp;A &amp; explanations</li>
                   <li>Short summaries &amp; formatting</li>
-                  <li>Routine operational drafting</li>
+                  <li>Quick drafting &amp; rewrites</li>
                   <li>~20× cheaper &amp; ~10× less energy than Pro</li>
                 </ul>
-                <p style="margin-top:auto;font-size:0.84rem;color:var(--cyan);"><em>Ops parallel: Standardized playbook / lightweight runbook</em></p>
+                <p style="margin-top:auto;font-size:0.84rem;color:var(--cyan);"><em>Handles the majority of everyday prompts</em></p>
               </div>
 
               <div class="card accent-purple">
-                <span class="badge purple">TIER 2 · CLEAN ESCALATION</span>
+                <span class="badge purple">TIER 2 · PRO MODEL</span>
                 <h3>🧠 Frontier Reasoning</h3>
                 <div class="stat-big" style="color:var(--purple);">$3.00 / 1M</div>
                 <ul>
-                  <li>Complex debugging &amp; root-cause analysis</li>
-                  <li>Code generation &amp; architecture design</li>
+                  <li>Complex debugging &amp; code generation</li>
+                  <li>System architecture &amp; algorithm design</li>
                   <li>Long multi-constraint specifications</li>
                   <li>Receives pre-cleaned, secret-checked input</li>
                 </ul>
-                <p style="margin-top:auto;font-size:0.84rem;color:var(--purple);"><em>Ops parallel: Core engineering escalation with clean telemetry</em></p>
+                <p style="margin-top:auto;font-size:0.84rem;color:var(--purple);"><em>Reserved for high-value reasoning</em></p>
               </div>
             </div>
           </div>
 
           <div class="slide-footer">
-            <span>Core Thesis: Resolve deterministic work at the edge; escalate only what needs heavy compute.</span>
+            <span>Core Thesis: Solve locally when possible; pay for frontier reasoning only when it's actually needed.</span>
             <span>PromptRouter · 03 / 11</span>
           </div>
         </section>
@@ -880,11 +880,11 @@
         </section>
 
         <!-- SLIDE 5: ENGINEERING DEEP DIVE -->
-        <section class="slide" data-title="Engineering Deep Dive: Reliability, RCA &amp; Guardrails" data-time="~1:15" data-notes="<ul><li>Highlight the reliability and verification discipline behind the MVP—the exact RCA/CAPA mindset sustainment engineers use every day:</li><li><strong>1. Safe fail-gracefully parser:</strong> Hand-written recursive-descent grammar instead of <code>eval()</code> so strict CSP holds and malformed expressions degrade safely to LLM routing instead of crashing.</li><li><strong>2. Non-destructive regex guardrails:</strong> Early testing revealed naive filler stripping corrupted technical phrases like <em>well-structured</em> and code snippets—fixed with code-span protection and lookarounds.</li><li><strong>3. Telemetry unit audit:</strong> Also caught and fixed a 1,000× unit-conversion error in our CO₂ driving equivalence (0.15 vs. 150 mg/m) and verified every fix with automated unit assertions.</li></ul>">
+        <section class="slide" data-title="What It Does Under the Hood: Parser &amp; Fluff Guardrails" data-time="~1:15" data-notes="<ul><li>Highlight three concrete engineering choices that make PromptRouter safe and accurate in real use:</li><li><strong>1. Safe recursive-descent parser:</strong> Hand-written grammar instead of <code>eval()</code> so strict CSP holds, zero XSS risk exists, and malformed expressions fall back cleanly to LLM routing.</li><li><strong>2. Code-aware fluff stripping:</strong> Naive filler regexes corrupt technical phrases like <em>well-structured</em>, <em>like quicksort</em>, or identifiers inside code blocks—fixed with code-span placeholders and boundary lookarounds.</li><li><strong>3. Verified metrics:</strong> Every edge case (math parsing, regex boundaries, UTF-8 Base64, and CO₂ unit conversion) is checked with automated assertions.</li></ul>">
           <div>
-            <div class="slide-kicker">04 · RELIABILITY &amp; VERIFICATION RIGOR</div>
-            <h2 class="slide-title">Built for <span class="grad-text">Safety, Graceful Fallback &amp; Accuracy</span></h2>
-            <p class="slide-subtitle">Applying root-cause verification to eliminate silent failures, destructive edits, and telemetry unit errors.</p>
+            <div class="slide-kicker">04 · UNDER THE HOOD</div>
+            <h2 class="slide-title">Built for <span class="grad-text">Safety, Precision &amp; Accuracy</span></h2>
+            <p class="slide-subtitle">How PromptRouter solves local tasks safely and cleans prompts without breaking technical meaning.</p>
           </div>
 
           <div class="slide-body">
@@ -900,32 +900,32 @@ atom   → NUMBER | '(' expr ')' | fn(args)</div>
                 <ul>
                   <li>Zero arbitrary JS execution; compliant with strict CSP.</li>
                   <li>Handles <code>pow(2, 8)</code>, <code>2^10</code>, <code>sqrt(144)</code>, trailing <code>?</code>.</li>
-                  <li><strong>Graceful degradation:</strong> Malformed input (<code>2 + * 3</code>) returns <code>null</code> → falls back cleanly to LLM routing.</li>
+                  <li><strong>Graceful fallback:</strong> Malformed input (<code>2 + * 3</code>) returns <code>null</code> → routes cleanly to an LLM instead of erroring.</li>
                 </ul>
               </div>
 
               <div class="card accent-green">
-                <span class="badge green">RCA &amp; NON-DESTRUCTIVE GUARDRAILS</span>
-                <h3>Bugs Caught &amp; Verified Before Release</h3>
+                <span class="badge green">NON-DESTRUCTIVE COMPRESSION</span>
+                <h3>Code-Aware Fluff Stripping</h3>
                 <div class="code-box" style="margin-bottom:4px;">
-                  <span style="color:var(--text-muted);">// Raw prompt → Cleaned safely</span><br/>
-                  <span class="strike">Hi there!</span> <span class="strike">I was wondering if you could</span> <span class="strike">please</span> <span class="keep">explain PID tuning</span><span class="strike">, thanks!</span>
+                  <span style="color:var(--text-muted);">// Raw prompt → Cleaned automatically</span><br/>
+                  <span class="strike">Hi there!</span> <span class="strike">I was wondering if you could</span> <span class="strike">please</span> <span class="keep">explain quantum computing</span><span class="strike">, thanks!</span>
                 </div>
                 <div class="code-box">
                   <span style="color:var(--text-muted);">// Technical phrasing &amp; code preserved</span><br/>
-                  Write a <span class="keep">well-structured</span> check <span class="keep">like</span> CRC32 <span class="keep">so</span> <span class="keep">`please_ack()`</span> stays intact.
+                  Write a <span class="keep">well-structured</span> sort <span class="keep">like</span> quicksort <span class="keep">so</span> <span class="keep">`please_sort()`</span> stays intact.
                 </div>
                 <ul>
                   <li><strong>Code-span protection:</strong> Fenced &amp; inline code untouched.</li>
-                  <li><strong>Unit-math audit:</strong> Fixed 1,000× CO₂ driving conversion bug (<code>0.15</code> → <code>150 mg/m</code>) &amp; UTF-8 Base64 safety.</li>
-                  <li><strong>Automated regression checks:</strong> Verified across all edge cases.</li>
+                  <li><strong>Boundary guards:</strong> Hyphenated &amp; technical terms preserved.</li>
+                  <li><strong>Verified math &amp; encoding:</strong> Audited CO₂ conversion (<code>150 mg/m</code>) &amp; UTF-8 safe Base64.</li>
                 </ul>
               </div>
             </div>
           </div>
 
           <div class="slide-footer">
-            <span>Sustainment principle: Never trust unverified metrics—audit edge cases and fail gracefully.</span>
+            <span>Automated regression tests verify parser edge cases, regex guardrails, and unit math.</span>
             <span>PromptRouter · 05 / 11</span>
           </div>
         </section>
@@ -1073,7 +1073,7 @@ atom   → NUMBER | '(' expr ')' | fn(args)</div>
             <div class="demo-toolbar">
               <div class="demo-presets">
                 <button class="preset-btn" data-prompt="Hey, what is (245 * 18) + pow(2, 8)?">① Copy Local Math</button>
-                <button class="preset-btn" data-prompt="Hi there! I was wondering if you could please explain PID controllers in simple terms, thanks so much!">② Copy Verbose Eco</button>
+                <button class="preset-btn" data-prompt="Hi there! I was wondering if you could please explain quantum computing in simple terms, thanks so much!">② Copy Verbose Eco</button>
                 <button class="preset-btn" data-prompt="Write a well-structured algorithm like quicksort in Rust and analyze its worst-case complexity step by step.">③ Copy Complex Pro</button>
                 <button class="preset-btn" data-prompt="Please debug my auth handler using key sk-proj-9f8a7b6c5d4e3f2a1b0c9d8e7f6a and email dev@acme.io">④ Copy Secret Leak</button>
               </div>
@@ -1093,7 +1093,7 @@ atom   → NUMBER | '(' expr ')' | fn(args)</div>
                 </div>
                 <div class="grid-4" style="width:100%;max-width:860px;text-align:left;margin-top:6px;">
                   <div class="card" style="padding:12px;"><span class="badge green">① LOCAL</span><p style="font-size:0.8rem;"><code>(245 * 18) + pow(2, 8)</code> → <strong>4666</strong> ($0, 100% saved)</p></div>
-                  <div class="card" style="padding:12px;"><span class="badge cyan">② ECO</span><p style="font-size:0.8rem;">Verbose PID question → Fluff stripped, <strong>90% CO₂</strong> saved</p></div>
+                  <div class="card" style="padding:12px;"><span class="badge cyan">② ECO</span><p style="font-size:0.8rem;">Verbose Q&amp;A → Fluff stripped, <strong>90% CO₂</strong> saved</p></div>
                   <div class="card" style="padding:12px;"><span class="badge purple">③ PRO</span><p style="font-size:0.8rem;">Rust algorithm prompt → Guarded terms intact, routed Pro</p></div>
                   <div class="card" style="padding:12px;"><span class="badge red">④ SECURITY</span><p style="font-size:0.8rem;">API key + email → Flagged <strong>Critical</strong> pre-Enter</p></div>
                 </div>
