@@ -15,8 +15,7 @@ Paste or type any prompt into PromptRouter. In real-time, it will:
 
 ## 🚀 Try It
 
-**Live:** [https://klohse8.github.io/PromptRouter/](https://klohse8.github.io/PromptRouter/)  
-**Presentation Deck:** [https://klohse8.github.io/PromptRouter/slides.html](https://klohse8.github.io/PromptRouter/slides.html)
+**Live:** [https://klohse8.github.io/PromptRouter/](https://klohse8.github.io/PromptRouter/)
 
 **Local:**
 ```bash
@@ -26,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173/PromptRouter/** (and **/PromptRouter/slides.html** for the presentation deck) in your browser.
+Open **http://localhost:5173/PromptRouter/** in your browser.
 
 ## How It Works
 
