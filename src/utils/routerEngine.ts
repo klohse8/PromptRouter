@@ -55,14 +55,17 @@ export interface TextUtilityResult {
 
 
 
-// Conversational filler patterns — things that add tokens but no meaning for LLMs
+// Conversational filler patterns — things that add tokens but no meaning for LLMs.
+// Guarded against breaking compound/hyphenated technical terms (e.g. "well-structured", "hi-res")
+// and meaningful prose words (e.g. "like quicksort", "so that it scales").
 const FLUFF_PATTERNS: { pattern: RegExp; label: string }[] = [
-    { pattern: /\b(hey|hi|hello|howdy|greetings)\b,?\s*/gi,           label: 'greeting' },
-    { pattern: /\b(please|kindly|if you (could|would|don't mind))\b\s*/gi, label: 'politeness' },
-    { pattern: /\b(um+|uh+|hmm+|well|so|like|you know|basically|actually|honestly|literally)\b,?\s*/gi, label: 'filler' },
-    { pattern: /\b(thanks|thank you|thx|cheers|much appreciated)\b[.!]?\s*/gi, label: 'gratitude' },
-    { pattern: /\b(I was wondering if you could|I would like you to|can you help me with|I need help with|I want you to)\s*/gi, label: 'preamble' },
-    { pattern: /\b(does that make sense|if that makes sense|you know what I mean)\b[?.!]?\s*/gi, label: 'hedge' },
+    { pattern: /(?<![-\w])(?:hey|hi|hello|howdy|greetings)(?:\s+there)?(?![-\w])[!,.]*\s*/gi, label: 'greeting' },
+    { pattern: /(?<![-\w])(?:I was wondering if you could|I would really appreciate it if you could|I would appreciate it if you could|I would like you to|(?:can|could) you (?:please )?help me(?: (?:with|to))?|I need help(?: (?:with|to))?|I want you to)(?![-\w])\s*/gi, label: 'preamble' },
+    { pattern: /(?<![-\w])(?:please|kindly|if you (?:could|would|don't mind))(?![-\w])[,.]*\s*/gi, label: 'politeness' },
+    { pattern: /(?:^|(?<=[.!?]\s+))(?:well|so),\s+/gi, label: 'discourse-marker' },
+    { pattern: /(?<![-\w])(?:um+|uh+|hmm+|you know|basically|actually|honestly|literally)(?![-\w]),?\s*/gi, label: 'filler' },
+    { pattern: /(?<![-\w])(?:thanks(?: so much| a lot)?(?: in advance)?|thank you(?: so much)?(?: in advance)?|thx|cheers|much appreciated)(?![-\w])[.!,]*\s*/gi, label: 'gratitude' },
+    { pattern: /(?<![-\w])(?:does that make sense|if that makes sense|you know what I mean)(?![-\w])[?.!]*\s*/gi, label: 'hedge' },
 ];
 
 // Keywords that indicate complex reasoning → Pro model
@@ -98,12 +101,19 @@ export function estimateTokens(text: string): number {
 // ── Fluff Cleaning ─────────────────────────────
 
 /**
- * Strips conversational filler from a prompt.
+ * Strips conversational filler from a prompt while preserving fenced/inline code blocks.
  * Returns the cleaned text and a list of removed words/phrases.
  */
 export function cleanFluff(text: string): { cleaned: string; removed: string[] } {
     const removed: string[] = [];
-    let cleaned = text;
+
+    // Protect fenced code blocks and inline code spans from regex stripping
+    const codePlaceholders: string[] = [];
+    let cleaned = text.replace(/```[\s\S]*?```|`[^`\n]+`/g, (match) => {
+        const idx = codePlaceholders.length;
+        codePlaceholders.push(match);
+        return `__PR_CODE_${idx}__`;
+    });
 
     for (const { pattern } of FLUFF_PATTERNS) {
         // Reset lastIndex for global regexes
@@ -111,7 +121,7 @@ export function cleanFluff(text: string): { cleaned: string; removed: string[] }
         const matches = cleaned.match(pattern);
         if (matches) {
             for (const m of matches) {
-                const trimmed = m.trim().replace(/[,.\s]+$/, '');
+                const trimmed = m.trim().replace(/[,.\s!?]+$/, '');
                 if (trimmed && !removed.includes(trimmed.toLowerCase())) {
                     removed.push(trimmed.toLowerCase());
                 }
@@ -120,9 +130,17 @@ export function cleanFluff(text: string): { cleaned: string; removed: string[] }
         cleaned = cleaned.replace(pattern, '');
     }
 
+    // Restore preserved code spans
+    cleaned = cleaned.replace(/__PR_CODE_(\d+)__/g, (_, i) => codePlaceholders[Number(i)] ?? '');
+
     // Clean up leftover whitespace and punctuation artifacts
-    cleaned = cleaned.replace(/\s{2,}/g, ' ').trim();
-    cleaned = cleaned.replace(/^[,.\s]+/, '').replace(/[,]\s*$/, '').trim();
+    cleaned = cleaned.replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    cleaned = cleaned.replace(/^[,.\s!?]+/, '').replace(/,\s*$/, '').trim();
+
+    // Re-capitalize leading letter if stripping a prefix left lowercase start
+    if (cleaned.length > 0 && /^[a-z]/.test(cleaned) && /^[A-Z]/.test(text.trim())) {
+        cleaned = cleaned[0].toUpperCase() + cleaned.slice(1);
+    }
 
     return { cleaned, removed };
 }
@@ -139,14 +157,20 @@ export function testMathIntent(text: string): { isMath: boolean; expression: str
     }
 
     let cleanExpr = trimmed.toLowerCase();
-    cleanExpr = cleanExpr.replace(/^(calculate|evaluate|what\s+is|solve|what's)\b/g, '').trim();
+    cleanExpr = cleanExpr
+        .replace(/^(?:calculate|evaluate|compute|what\s+is|solve|what's)\b\s*/i, '')
+        .replace(/[?!=\s]+$/, '')
+        .trim();
 
     const words = cleanExpr.match(/[a-z]+/gi) || [];
     const mathFunctions = ['sqrt', 'sin', 'cos', 'tan', 'log', 'pow', 'abs', 'pi', 'e'];
     const hasNonMathWords = words.some(w => !mathFunctions.includes(w));
-    const hasOperators = /[\d]+.*[+\-*/]/.test(cleanExpr) || /^(sqrt|sin|cos|log|abs)\(.*\)$/.test(cleanExpr);
+    const hasOperand = /\d|\b(?:pi|e)\b/.test(cleanExpr);
+    const hasOperators =
+        /[+\-*/%^]/.test(cleanExpr) ||
+        /\b(?:sqrt|sin|cos|tan|log|abs|pow)\s*\(.*\)/.test(cleanExpr);
 
-    if (!hasNonMathWords && hasOperators && cleanExpr.length > 0) {
+    if (!hasNonMathWords && hasOperand && hasOperators && cleanExpr.length > 0) {
         return { isMath: true, expression: cleanExpr };
     }
 
@@ -206,10 +230,20 @@ function parseMathExpr(input: string): number | null {
 
     function parseFactor(): number {
         skipWs();
-        // Unary minus
+        // Unary minus / plus
         if (peek() === '-') { advance(); return -parseFactor(); }
         if (peek() === '+') { advance(); return parseFactor(); }
-        return parseAtom();
+        return parsePower();
+    }
+
+    function parsePower(): number {
+        const base = parseAtom();
+        skipWs();
+        if (peek() === '^') {
+            advance();
+            return Math.pow(base, parseFactor());
+        }
+        return base;
     }
 
     function parseAtom(): number {
@@ -220,7 +254,8 @@ function parseMathExpr(input: string): number | null {
             advance();
             const val = parseExpr();
             skipWs();
-            if (peek() === ')') advance();
+            if (peek() !== ')') return NaN;
+            advance();
             return val;
         }
 
@@ -235,25 +270,29 @@ function parseMathExpr(input: string): number | null {
             if (name === 'pi') return Math.PI;
             if (name === 'e' && peek() !== '(') return Math.E;
 
-            // Functions requiring parenthesized argument
+            // Functions requiring parenthesized argument(s)
             if (peek() === '(') {
                 advance();
                 const arg = parseExpr();
                 skipWs();
-                if (peek() === ')') advance();
+
+                if (name === 'pow') {
+                    if (peek() !== ',') return NaN;
+                    advance();
+                    const arg2 = parseExpr();
+                    skipWs();
+                    if (peek() !== ')') return NaN;
+                    advance();
+                    return Math.pow(arg, arg2);
+                }
+
+                if (peek() !== ')') return NaN;
+                advance();
 
                 const fns: Record<string, (n: number) => number> = {
                     sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos,
                     tan: Math.tan, log: Math.log, abs: Math.abs,
                 };
-                if (name === 'pow') {
-                    skipWs();
-                    if (peek() === ',') { advance(); }
-                    const arg2 = parseExpr();
-                    skipWs();
-                    if (peek() === ')') advance();
-                    return Math.pow(arg, arg2);
-                }
                 if (fns[name]) return fns[name](arg);
             }
             return NaN;
@@ -298,7 +337,9 @@ export function testTextUtilityIntent(text: string): TextUtilityResult {
     }
     if (/^(base64\s+encode|encode\s+base64)\s+/i.test(lower)) {
         const target = trimmed.replace(/^(base64\s+encode|encode\s+base64)\s+/i, '');
-        return { isUtil: true, type: 'base64', result: btoa(target) };
+        const bytes = new TextEncoder().encode(target);
+        const binary = Array.from(bytes, (b) => String.fromCharCode(b)).join('');
+        return { isUtil: true, type: 'base64', result: btoa(binary) };
     }
     if (/^(uppercase|to\s+upper(case)?)\s+/i.test(lower)) {
         const target = trimmed.replace(/^(uppercase|to\s+upper(case)?)\s+/i, '');
@@ -385,26 +426,28 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
     // 1. Clean fluff
     const { cleaned, removed } = cleanFluff(rawPrompt);
 
-    // 2. Check for local math intent
+    // 2. Check for local math intent (only short-circuit if parser succeeds)
     const mathCheck = testMathIntent(cleaned);
     if (mathCheck.isMath) {
         const result = evaluateMathLocal(mathCheck.expression);
-        const originalTokens = estimateTokens(rawPrompt);
-        return {
-            rawPrompt,
-            cleanedPrompt: cleaned,
-            detectedIntent: 'Math Calculation',
-            suggestedRoute: 'LOCAL_CALCULATOR',
-            fluffWordsRemoved: removed,
-            localResult: result ?? 'Could not evaluate expression',
-            originalTokens,
-            cleanedTokens: 0,
-            tokensSaved: originalTokens,
-            tokenSavingsPercent: 100,
-            costComparison: getCostComparison(originalTokens, 'LOCAL_CALCULATOR'),
-            routingReason: 'Simple arithmetic — solved instantly in your browser, no LLM needed.',
-            environmental: computeEnvironmental('LOCAL_CALCULATOR'),
-        };
+        if (result !== null) {
+            const originalTokens = estimateTokens(rawPrompt);
+            return {
+                rawPrompt,
+                cleanedPrompt: cleaned,
+                detectedIntent: 'Math Calculation',
+                suggestedRoute: 'LOCAL_CALCULATOR',
+                fluffWordsRemoved: removed,
+                localResult: result,
+                originalTokens,
+                cleanedTokens: 0,
+                tokensSaved: originalTokens,
+                tokenSavingsPercent: 100,
+                costComparison: getCostComparison(originalTokens, 'LOCAL_CALCULATOR'),
+                routingReason: 'Simple arithmetic — solved instantly in your browser, no LLM needed.',
+                environmental: computeEnvironmental('LOCAL_CALCULATOR'),
+            };
+        }
     }
 
     // 3. Check for text utility intent (use raw prompt to preserve command prefixes)
@@ -443,10 +486,10 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
         detectedIntent = 'Extended Query';
     }
 
-    // 6. Compute token metrics
+    // 6. Compute token metrics (clamp so code-ratio shifts never report negative savings)
     const originalTokens = estimateTokens(rawPrompt);
-    const cleanedTokens = estimateTokens(cleaned);
-    const tokensSaved = originalTokens - cleanedTokens;
+    const cleanedTokens = Math.min(originalTokens, estimateTokens(cleaned));
+    const tokensSaved = Math.max(0, originalTokens - cleanedTokens);
     const tokenSavingsPercent = originalTokens > 0
         ? Math.round((tokensSaved / originalTokens) * 100)
         : 0;
@@ -478,8 +521,8 @@ export function analyzePrompt(rawPrompt: string): AnalysisResult {
 /**
  * Computes environmental impact estimates.
  * Baseline: Pro model query (~0.4 Wh per inference).
- * CO2 factor: 450g CO2 per kWh (global grid average).
- * Car driving: ~150g CO2 per km (~0.15 mg per mm → ~150 mg per meter).
+ * CO2 factor: 450 g CO2 per kWh = 450 mg CO2 per Wh (global grid average).
+ * Car driving: ~150 g CO2 per km = 150 mg CO2 per meter.
  */
 function computeEnvironmental(route: RoutingTarget): EnvironmentalImpact {
     // Power consumption per inference (Wh)
@@ -490,20 +533,20 @@ function computeEnvironmental(route: RoutingTarget): EnvironmentalImpact {
         PRO_MODEL: 0.4,
     };
 
-    const CO2_PER_WH = 0.45; // mg CO2 per Wh (= 450g per kWh)
-    const CO2_PER_METER_DRIVING = 0.15; // mg CO2 per meter of car driving
+    const CO2_MG_PER_WH = 450;           // 450 mg CO2 per Wh (= 450g per kWh)
+    const CO2_MG_PER_METER_DRIVING = 150; // 150 mg CO2 per meter (= 150g per km)
 
     const rawPowerWh = POWER.PRO_MODEL; // baseline: unoptimized = Pro
     const routedPowerWh = POWER[route];
     const powerSavedWh = rawPowerWh - routedPowerWh;
 
-    const rawCo2Mg = rawPowerWh * CO2_PER_WH * 1000;
-    const routedCo2Mg = routedPowerWh * CO2_PER_WH * 1000;
+    const rawCo2Mg = rawPowerWh * CO2_MG_PER_WH;
+    const routedCo2Mg = routedPowerWh * CO2_MG_PER_WH;
     const co2SavedMg = rawCo2Mg - routedCo2Mg;
     const co2SavedPercent = rawCo2Mg > 0 ? Math.round((co2SavedMg / rawCo2Mg) * 100) : 0;
 
     // How many meters of driving does the saved CO2 equate to?
-    const equivalentMeters = co2SavedMg > 0 ? Math.round(co2SavedMg / CO2_PER_METER_DRIVING * 10) / 10 : 0;
+    const equivalentMeters = co2SavedMg > 0 ? Math.round((co2SavedMg / CO2_MG_PER_METER_DRIVING) * 10) / 10 : 0;
 
     return {
         rawPowerWh,
